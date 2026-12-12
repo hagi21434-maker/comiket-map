@@ -193,7 +193,7 @@ th{white-space:nowrap}
       <tr><th>東7</th><td>英大文字 <b>A〜W</b>。「A」は壁際。東8はコスプレエリア</td></tr>
       <tr><th>西1〜2</th><td>ひらがな <b>あ〜め</b>。あ〜ち＝西2（「あ」が壁）、つ〜め＝西1（「め」が壁）</td></tr>
       <tr><th>南1〜2</th><td>英小文字 <b>a〜t</b>。「a」は壁際。b〜j＝南2、k〜t＝南1</td></tr>
-      <tr><th>島の折り返し</th><td>島の机は01から片側を進み、端で<b>折り返して裏側を戻る</b>並び。折り返しは西＝26・27、東7＝24・25、南＝23・24、東1〜3＝33・34あたり。番号が大きいほど遠いわけではなく、最大番号は01の背中合わせ付近に戻ってくる（ブロックにより数個前後）</td></tr>
+      <tr><th>島の折り返し</th><td>島の机は壁から遠い端の01から表側を進んで壁際まで行き、<b>壁の目の前で折り返して裏側を戻る</b>並び。折り返し（壁側の端）は西＝26・27、東7＝24・25、南＝23・24、東1〜3＝33・34あたり。最大番号は01の背中合わせ付近（壁から遠い端）に戻ってくる（ブロックにより数個前後）</td></tr>
       <tr><th>末尾 a/b</th><td>1つの机を2サークルで分ける左右の区別。「ab」は机1つ分まるごと</td></tr>
       <tr><th>東4〜6</th><td>大規模改修工事のためC109では使用不可。企業ブースは西3〜4・南3〜4</td></tr>
     </table>
@@ -250,8 +250,9 @@ function systemOf(block){
 }
 function isWall(block){return block==="ア"||block==="A"||block==="あ"||block==="め"||block==="a";}
 
-/* 島の机は01から表側を進み、foldとfold+1の間で折り返して裏側を戻る。
-   t: 列の長さ方向の位置（0=01・最大番号の端、1=折り返しの端） */
+/* 島の机は壁から遠い端の01から表側を進んで壁際まで行き、foldとfold+1の間
+   （壁の目の前）で折り返して、裏側を壁から離れる向きに戻る。
+   t: 列の長さ方向の位置（0=01・最大番号の端＝壁から遠い、1=折り返しの端＝壁側） */
 function islandPos(p){
   var sys=systemOf(p.block),fold=sys.fold,max=sys.maxIsland;
   var back=p.num>fold,t;
@@ -361,20 +362,21 @@ function blockSVG(p){
     s+='<rect x="'+(x+1)+'" y="'+top+'" width="'+(cw-2)+'" height="'+(bottom-top)+'" rx="5" fill="'+(on?"var(--pinbg)":"var(--chip)")+'" stroke="'+(on?"var(--red)":"var(--line)")+'" stroke-width="'+(on?2:1)+'"/>';
     s+='<text x="'+(x+cw/2)+'" y="'+(top+20)+'" text-anchor="middle" font-weight="900" font-size="'+(cw<20?13:15)+'" fill="'+(on?"var(--red)":"var(--ink)")+'">'+b+'</text>';
     if(on){
-      /* 折り返しを反映：表側は列の左半分、裏側は右半分。縦位置は01側の端→折り返しの端 */
+      /* 折り返し端（fold・fold+1）が壁側＝上、01・最大番号の端が下。
+         表側は列の右半分、裏側は左半分（公式配置図の向き：27|26、28|25…） */
       var pos=islandPos(p);
-      var y=top+36+pos.t*(bottom-top-48);
-      var cx=x+cw/2+(pos.back?1:-1)*Math.min(5,cw*0.2);
+      var y=top+36+(1-pos.t)*(bottom-top-48);
+      var cx=x+cw/2+(pos.back?-1:1)*Math.min(5,cw*0.2);
       s+='<line x1="'+(x+cw/2)+'" y1="'+(top+28)+'" x2="'+(x+cw/2)+'" y2="'+(bottom-5)+'" stroke="var(--red)" stroke-width="1" stroke-dasharray="3 3" opacity="0.55"/>';
       s+='<circle class="pinmark" cx="'+cx+'" cy="'+y+'" r="8"/>';
       s+='<text x="'+cx+'" y="'+(y+3.5)+'" text-anchor="middle" font-size="9.5" font-weight="900" fill="#fff">'+p.num+'</text>';
     }
   });
-  s+='<text x="'+pad+'" y="'+(H-2)+'" font-size="11" font-weight="700" fill="var(--sub)">列の並び順（左→右）。●は折り返しを反映した位置（上＝01側の端、下＝折り返しの端）</text>';
+  s+='<text x="'+pad+'" y="'+(H-2)+'" font-size="11" font-weight="700" fill="var(--sub)">列の並び順（左→右）。●は位置（上＝壁側の折り返し端、下＝壁から遠い01側の端）</text>';
   return s+"</svg>";
 }
 
-/* 机そのものの並び。島は表側→折り返し→裏側のU字、壁は壁沿いに一周する形で描く */
+/* 机そのものの並び。島は表側→壁際で折り返し→裏側のU字、壁は壁沿いに一周する形で描く */
 function deskSVG(p){
   var sys=systemOf(p.block);
   if(p.wall){
@@ -394,36 +396,42 @@ function deskSVG(p){
     s+='<text x="14" y="'+(H-4)+'" font-size="11" font-weight="700" fill="var(--sub)">※ 開始位置と向きは模式図です。番号は壁沿いに増えていきます</text>';
     return s+"</svg>";
   }
+  /* 折り返し端（fold・fold+1）が壁側＝右、01・最大番号の端が壁から遠い左。
+     公式配置図（壁の下に27|26、28|25…）を横向きにした形 */
   var pos=islandPos(p),fold=pos.fold,max=pos.max;
-  var W2=470,H2=204,x0=62,x1=398,cw2=(x1-x0)/fold;
-  var y1=40,y2=88,bh=34;
-  var s2='<svg viewBox="0 0 '+W2+' '+H2+'" role="img" aria-label="島の机の並び（折り返し）">';
+  var wallChar=p.hall==="西1"?"め":p.hall==="西2"?"あ":(sys.wall||"");
+  var W2=470,H2=212,x0=62,x1=352,cw2=(x1-x0)/fold;
+  var yBack=40,yFront=88,bh=34;
+  var s2='<svg viewBox="0 0 '+W2+' '+H2+'" role="img" aria-label="島の机の並び（壁側で折り返し）">';
   s2+='<defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--sub)"/></marker></defs>';
-  /* 番号が進む向きの矢印 */
-  s2+='<line x1="'+x0+'" y1="26" x2="'+(x1-4)+'" y2="26" stroke="var(--sub)" stroke-width="2" marker-end="url(#arr)"/>';
-  s2+='<path d="M'+(x1+16)+' '+(y1+bh/2)+' L'+(x1+34)+' '+(y1+bh/2)+' Q'+(x1+48)+' '+(y1+bh/2)+' '+(x1+48)+' '+((y1+y2+bh)/2)+' Q'+(x1+48)+' '+(y2+bh/2)+' '+(x1+34)+' '+(y2+bh/2)+' L'+(x1+18)+' '+(y2+bh/2)+'" fill="none" stroke="var(--sub)" stroke-width="2" marker-end="url(#arr)"/>';
-  s2+='<line x1="'+x1+'" y1="'+(y2+bh+20)+'" x2="'+(x0+4)+'" y2="'+(y2+bh+20)+'" stroke="var(--sub)" stroke-width="2" marker-end="url(#arr)"/>';
-  s2+='<text x="'+x0+'" y="18" font-weight="900" font-size="13" fill="var(--sub)">01から表側を進む</text>';
-  s2+='<text x="'+x1+'" y="'+(y2+bh+42)+'" text-anchor="end" font-weight="900" font-size="13" fill="var(--sub)">'+(fold+1)+'から裏側を戻る</text>';
-  /* 表側・裏側の机の列 */
-  [y1,y2].forEach(function(yy){
+  /* 壁帯（折り返し端の目の前） */
+  s2+='<rect x="404" y="30" width="44" height="106" rx="8" fill="var(--chip)" stroke="var(--line)"/>';
+  s2+='<text x="426" y="83" text-anchor="middle" font-weight="900" font-size="13" fill="var(--ink)" transform="rotate(90 426 83)">「'+wallChar+'」壁サー側</text>';
+  /* 番号が進む向きの矢印：表側を壁へ進み、壁際で折り返して裏側を戻る */
+  s2+='<line x1="'+x0+'" y1="'+(yFront+bh+20)+'" x2="'+(x1-4)+'" y2="'+(yFront+bh+20)+'" stroke="var(--sub)" stroke-width="2" marker-end="url(#arr)"/>';
+  s2+='<path d="M'+(x1+14)+' '+(yFront+bh/2)+' L'+(x1+28)+' '+(yFront+bh/2)+' Q'+(x1+42)+' '+(yFront+bh/2)+' '+(x1+42)+' '+((yBack+yFront+bh)/2)+' Q'+(x1+42)+' '+(yBack+bh/2)+' '+(x1+28)+' '+(yBack+bh/2)+' L'+(x1+16)+' '+(yBack+bh/2)+'" fill="none" stroke="var(--sub)" stroke-width="2" marker-end="url(#arr)"/>';
+  s2+='<line x1="'+x1+'" y1="26" x2="'+(x0+4)+'" y2="26" stroke="var(--sub)" stroke-width="2" marker-end="url(#arr)"/>';
+  s2+='<text x="'+x0+'" y="'+(yFront+bh+42)+'" font-weight="900" font-size="13" fill="var(--sub)">01から表側を進む（壁へ向かう）</text>';
+  s2+='<text x="'+x1+'" y="18" text-anchor="end" font-weight="900" font-size="13" fill="var(--sub)">'+(fold+1)+'から裏側を戻る（壁から離れる）</text>';
+  /* 裏側（上）・表側（下）の机の列 */
+  [yBack,yFront].forEach(function(yy){
     s2+='<rect x="'+x0+'" y="'+yy+'" width="'+(x1-x0)+'" height="'+bh+'" rx="6" fill="var(--chip)" stroke="var(--line)"/>';
     for(var i=1;i<fold;i++)
       s2+='<line x1="'+(x0+i*cw2)+'" y1="'+yy+'" x2="'+(x0+i*cw2)+'" y2="'+(yy+bh)+'" stroke="var(--line)"/>';
   });
-  s2+='<text x="'+(x0-10)+'" y="'+(y1+bh/2+5)+'" text-anchor="end" font-weight="900" font-size="14" fill="var(--ink)">表側</text>';
-  s2+='<text x="'+(x0-10)+'" y="'+(y2+bh/2+5)+'" text-anchor="end" font-weight="900" font-size="14" fill="var(--ink)">裏側</text>';
-  /* 端の番号 */
+  s2+='<text x="'+(x0-10)+'" y="'+(yBack+bh/2+5)+'" text-anchor="end" font-weight="900" font-size="14" fill="var(--ink)">裏側</text>';
+  s2+='<text x="'+(x0-10)+'" y="'+(yFront+bh/2+5)+'" text-anchor="end" font-weight="900" font-size="14" fill="var(--ink)">表側</text>';
+  /* 端の番号：左＝壁から遠い端（01・最大番号）、右＝壁側の折り返し端 */
   function endNum(n,cx,yy){return '<text x="'+cx+'" y="'+(yy+bh/2+5)+'" text-anchor="middle" font-weight="900" font-size="13" fill="var(--sub)">'+n+'</text>';}
-  s2+=endNum("01",x0+cw2/2,y1)+endNum(fold,x1-cw2/2,y1)
-     +endNum(fold+1,x1-cw2/2,y2)+endNum(max,x0+cw2/2,y2);
+  s2+=endNum(max,x0+cw2/2,yBack)+endNum(fold+1,x1-cw2/2,yBack)
+     +endNum("01",x0+cw2/2,yFront)+endNum(fold,x1-cw2/2,yFront);
   /* 目的の机 */
   var idx=pos.back?Math.max(0,Math.min(fold-1,max-p.num)):Math.min(p.num,fold)-1;
-  var tx=x0+idx*cw2,ty=pos.back?y2:y1;
+  var tx=x0+idx*cw2,ty=pos.back?yBack:yFront;
   s2+='<rect x="'+tx+'" y="'+ty+'" width="'+cw2+'" height="'+bh+'" rx="5" fill="var(--red)"/>';
   s2+='<text x="'+(tx+cw2/2)+'" y="'+(ty+bh/2+5)+'" text-anchor="middle" font-weight="900" font-size="12" fill="#fff">'+p.num+'</text>';
-  s2+='<text x="8" y="'+(H2-18)+'" font-size="11.5" font-weight="700" fill="var(--sub)">「'+p.block+'」列の模式図。'+fold+'と'+(fold+1)+'が島の端で隣り合い、</text>';
-  s2+='<text x="8" y="'+(H2-3)+'" font-size="11.5" font-weight="700" fill="var(--sub)">'+max+'は01の背中合わせ付近。途中の通路は省略</text>';
+  s2+='<text x="8" y="'+(H2-18)+'" font-size="11.5" font-weight="700" fill="var(--sub)">「'+p.block+'」列の模式図。'+fold+'と'+(fold+1)+'は壁際の端で隣り合い、</text>';
+  s2+='<text x="8" y="'+(H2-3)+'" font-size="11.5" font-weight="700" fill="var(--sub)">'+max+'は01の背中合わせ付近（壁から遠い端）。途中の通路は省略</text>';
   return s2+"</svg>";
 }
 
@@ -440,8 +448,8 @@ function show(p){
   if(p.wall){kind.textContent="壁際（壁サー）";}
   else{
     var kp=islandPos(p);
-    kind.textContent=(p.num===kp.fold||p.num===kp.fold+1)?"島端（折り返しの端）"
-      :(p.num===1||p.num===kp.max)?"島端（01側の端）"
+    kind.textContent=(p.num===kp.fold||p.num===kp.fold+1)?"島端（壁側・折り返し）"
+      :(p.num===1||p.num===kp.max)?"島端（壁から遠い端）"
       :kp.back?"島中・裏側の列":"島中・表側の列";
   }
   kind.className="tag"+(p.wall?" wall":"");
@@ -459,7 +467,7 @@ function show(p){
   $("blockmap").innerHTML=blockSVG(p);
   $("deskmap-title").textContent=p.wall
     ? "机の並び：壁沿いに一周"
-    : "机の並び：「"+p.block+"」列は"+sys.fold+"・"+(sys.fold+1)+"で折り返し";
+    : "机の並び：「"+p.block+"」列は壁側の"+sys.fold+"・"+(sys.fold+1)+"で折り返し";
   $("deskmap").innerHTML=deskSVG(p);
   if(p.wall){
     $("g-min").textContent="01";
@@ -470,13 +478,13 @@ function show(p){
       +(p.side==="ab"?" 「ab」は机1つ分まるごとのスペースです。":p.side?" 末尾「"+p.side+"」は机の"+(p.side==="a"?"若い番号側":"大きい番号側")+"です。":"");
   }else{
     var pos=islandPos(p);
-    $("g-min").textContent="01・"+pos.max+"の端";
-    $("g-max").textContent=pos.fold+"・"+(pos.fold+1)+"折り返しの端";
+    $("g-min").textContent="01・"+pos.max+" 壁から遠い端";
+    $("g-max").textContent=pos.fold+"・"+(pos.fold+1)+" 壁側で折り返し";
     $("g-dot").style.left=(pos.t*100)+"%";
-    var where=pos.t<1/3?"01側の端寄り":(pos.t>2/3?"折り返しの端寄り":"列の中ほど");
-    $("r-note").textContent="「"+p.block+"」列の机は、01から"+pos.fold+"まで表側を進み、"+pos.fold+"と"+(pos.fold+1)+"のところで折り返して、"+(pos.fold+1)+"から"+pos.max+"まで裏側を戻る並びです。"
+    var where=pos.t<1/3?"壁から遠い端寄り":(pos.t>2/3?"壁側（折り返し）の端寄り":"列の中ほど");
+    $("r-note").textContent="「"+p.block+"」列の机は、壁から遠い端の01から"+pos.fold+"まで表側を進んで壁際まで行き、"+pos.fold+"と"+(pos.fold+1)+"のところで折り返して、"+(pos.fold+1)+"から"+pos.max+"まで裏側を壁から離れる向きに戻る並びです。"
       +p.num+"番は"+(pos.back?"裏側":"表側")+"の列で、"+where+"（背中合わせは"+pos.opposite+"番あたり）。"
-      +(pos.back?"番号が大きい分だけ01側の端に近づいているので、表側の若い番号のあたりから裏に回ると見つけやすいです。":"")
+      +(pos.back?"裏側は番号が小さいほど壁に近いので、壁際の折り返し端からたどると見つけやすいです。":"表側は番号が大きいほど壁に近づきます。")
       +"現地では列の端のブロック表示と机の番号札を目印に。"
       +(p.side==="ab"?" 「ab」は机1つ分まるごとのスペースです。":p.side?" 末尾「"+p.side+"」は机の"+(p.side==="a"?"若い番号側":"大きい番号側")+"です。":"");
   }
