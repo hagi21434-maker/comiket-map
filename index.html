@@ -81,6 +81,7 @@ svg{width:100%;height:auto;display:block}
 .arealabel{fill:var(--sub);font-size:12px;font-weight:900}
 .pinmark{fill:var(--red);stroke:#fff;stroke-width:2}
 .gauge{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:13px;font-weight:700;color:var(--sub)}
+.gauge span{white-space:nowrap}
 .gauge .bar{flex:1;height:10px;border-radius:99px;background:var(--chip);position:relative}
 .gauge .dot{position:absolute;top:50%;width:20px;height:20px;border-radius:50%;background:var(--red);
   border:3px solid #fff;transform:translate(-50%,-50%);box-shadow:0 1px 5px rgba(0,0,0,.35)}
@@ -135,6 +136,7 @@ th{white-space:nowrap}
       <button type="button">東ア01a</button><button type="button">東7 R20b</button>
       <button type="button">西あ12b</button><button type="button">南k20a</button>
       <button type="button">東ム24a</button><button type="button">西め40ab</button>
+      <button type="button">西い40a</button>
     </div>
     <p class="hint">「C109 2日目 東7ホール R20b」のような告知文をまるごと貼ってもOK。複数のスペース番号が入っていれば、まとめてリストに追加します。</p>
     <p class="hint">サークル名は日ごとに総入れ替えで公式Webカタログ（ログイン制）に載っているため、このページでは自動表示できません。<a href="https://webcatalog.circle.ms/" target="_blank" rel="noopener" style="color:var(--navy);font-weight:900">公式Webカタログ ↗</a>で名前を確認して、メモ欄に入れておくとリストで一緒に見られます。</p>
@@ -162,6 +164,9 @@ th{white-space:nowrap}
     <h2 id="blockmap-title">ブロックの位置</h2>
     <div class="mapwrap" id="blockmap"></div>
     <div class="gauge"><span id="g-min">01</span><div class="bar"><div class="dot" id="g-dot"></div></div><span id="g-max"></span></div>
+
+    <h2 id="deskmap-title">机の並び</h2>
+    <div class="mapwrap" id="deskmap"></div>
     <p class="hint" id="r-note"></p>
 
     <div class="links">
@@ -188,12 +193,13 @@ th{white-space:nowrap}
       <tr><th>東7</th><td>英大文字 <b>A〜W</b>。「A」は壁際。東8はコスプレエリア</td></tr>
       <tr><th>西1〜2</th><td>ひらがな <b>あ〜め</b>。あ〜ち＝西2（「あ」が壁）、つ〜め＝西1（「め」が壁）</td></tr>
       <tr><th>南1〜2</th><td>英小文字 <b>a〜t</b>。「a」は壁際。b〜j＝南2、k〜t＝南1</td></tr>
+      <tr><th>島の折り返し</th><td>島の机は01から片側を進み、端で<b>折り返して裏側を戻る</b>並び。折り返しは西＝26・27、東7＝24・25、南＝23・24、東1〜3＝33・34あたり。番号が大きいほど遠いわけではなく、最大番号は01の背中合わせ付近に戻ってくる（ブロックにより数個前後）</td></tr>
       <tr><th>末尾 a/b</th><td>1つの机を2サークルで分ける左右の区別。「ab」は机1つ分まるごと</td></tr>
       <tr><th>東4〜6</th><td>大規模改修工事のためC109では使用不可。企業ブースは西3〜4・南3〜4</td></tr>
     </table>
   </section>
 
-  <p class="foot">ブロック割り・ジャンル配置はコミックマーケット準備会「コミックマーケット109ジャンルコード一覧」のホール別配置に基づく模式図です。机の正確な位置・当日の導線は公式配置図と現地案内で確認してください。</p>
+  <p class="foot">ブロック割り・ジャンル配置はコミックマーケット準備会「コミックマーケット109ジャンルコード一覧」のホール別配置に基づく模式図です。島の折り返し番号は目安で、ブロックにより数個前後します。机の正確な位置・当日の導線は公式配置図と現地案内で確認してください。</p>
 </main>
 <div class="toast" id="toast"></div>
 
@@ -232,16 +238,28 @@ function hallOf(block,num){
   return null;
 }
 function systemOf(block){
-  if(KATA.indexOf(block)>=0)return{kata:1,blocks:KATA,wall:"ア",area:"東",maxWall:95,maxIsland:66,name:"東1〜3ホール（カタカナ）",
+  /* fold: 島の机が折り返す番号（西は26と27の間で折り返す、など）。maxIslandは戻り切った最大番号の目安 */
+  if(KATA.indexOf(block)>=0)return{kata:1,blocks:KATA,wall:"ア",area:"東",maxWall:95,fold:33,maxIsland:66,name:"東1〜3ホール（カタカナ）",
     groups:[["東1","イ","ス"],["東2","セ","ハ"],["東3","ヒ","ヨ"]]};
-  if(UPPER.indexOf(block)>=0)return{blocks:UPPER,wall:"A",area:"東",maxWall:56,maxIsland:48,name:"東7ホール（英大文字）",
+  if(UPPER.indexOf(block)>=0)return{blocks:UPPER,wall:"A",area:"東",maxWall:56,fold:24,maxIsland:48,name:"東7ホール（英大文字）",
     groups:[["東7","B","W"]]};
-  if(HIRA.indexOf(block)>=0)return{blocks:HIRA,wall:null,walls:["あ","め"],area:"西",maxWall:76,maxIsland:52,name:"西1〜2ホール（ひらがな）",
+  if(HIRA.indexOf(block)>=0)return{blocks:HIRA,wall:null,walls:["あ","め"],area:"西",maxWall:76,fold:26,maxIsland:52,name:"西1〜2ホール（ひらがな）",
     groups:[["西2","い","ち"],["西1","つ","む"]]};
-  return{blocks:LOWER,wall:"a",area:"南",maxWall:54,maxIsland:46,name:"南1〜2ホール（英小文字）",
+  return{blocks:LOWER,wall:"a",area:"南",maxWall:54,fold:23,maxIsland:46,name:"南1〜2ホール（英小文字）",
     groups:[["南2","b","j"],["南1","k","t"]]};
 }
 function isWall(block){return block==="ア"||block==="A"||block==="あ"||block==="め"||block==="a";}
+
+/* 島の机は01から表側を進み、foldとfold+1の間で折り返して裏側を戻る。
+   t: 列の長さ方向の位置（0=01・最大番号の端、1=折り返しの端） */
+function islandPos(p){
+  var sys=systemOf(p.block),fold=sys.fold,max=sys.maxIsland;
+  var back=p.num>fold,t;
+  if(!back)t=(Math.min(p.num,fold)-0.5)/fold;
+  else t=1-(Math.min(p.num,max)-fold-0.5)/(max-fold);
+  return{back:back,t:Math.max(0,Math.min(1,t)),fold:fold,max:max,
+         opposite:Math.max(1,max-p.num+1)};
+}
 
 /* スペース番号を抽出。告知文まるごとでも拾う */
 function extract(text){
@@ -305,8 +323,8 @@ function venueSVG(target){
   H.forEach(function(h){
     var on=h[0]===target, closed=h[0]==="東456";
     s+='<rect class="hallrect '+(closed?"closed":on?cls:"")+'" x="'+h[1]+'" y="'+h[2]+'" width="'+h[3]+'" height="'+h[4]+'" rx="8"/>';
-    s+='<text class="halltext'+(on?" on":"")+'" x="'+(h[1]+h[3]/2)+'" y="'+(h[2]+(h[5]?30:38))+'">'+h[4]+'</text>';
-    if(h[5])s+='<text class="hallsub'+(on?" on":"")+'" x="'+(h[1]+h[3]/2)+'" y="'+(h[2]+48)+'">'+h[5]+'</text>';
+    s+='<text class="halltext'+(on?" on":"")+'" x="'+(h[1]+h[3]/2)+'" y="'+(h[2]+(h[6]?30:38))+'">'+h[5]+'</text>';
+    if(h[6])s+='<text class="hallsub'+(on?" on":"")+'" x="'+(h[1]+h[3]/2)+'" y="'+(h[2]+48)+'">'+h[6]+'</text>';
     if(on)s+='<circle class="pinmark" cx="'+(h[1]+h[3]-14)+'" cy="'+(h[2]+14)+'" r="8"/>';
   });
   s+='<text class="hallsub" x="339" y="238">※ ホールの位置関係を示す模式図です（縮尺・通路は実際と異なります）</text>';
@@ -343,14 +361,70 @@ function blockSVG(p){
     s+='<rect x="'+(x+1)+'" y="'+top+'" width="'+(cw-2)+'" height="'+(bottom-top)+'" rx="5" fill="'+(on?"var(--pinbg)":"var(--chip)")+'" stroke="'+(on?"var(--red)":"var(--line)")+'" stroke-width="'+(on?2:1)+'"/>';
     s+='<text x="'+(x+cw/2)+'" y="'+(top+20)+'" text-anchor="middle" font-weight="900" font-size="'+(cw<20?13:15)+'" fill="'+(on?"var(--red)":"var(--ink)")+'">'+b+'</text>';
     if(on){
-      var max=sys.maxIsland,frac=Math.min(1,p.num/max);
-      var y=top+30+frac*(bottom-top-42);
-      s+='<circle class="pinmark" cx="'+(x+cw/2)+'" cy="'+y+'" r="8"/>';
-      s+='<text x="'+(x+cw/2)+'" y="'+(y+4)+'" text-anchor="middle" font-size="10" font-weight="900" fill="#fff">'+p.num+'</text>';
+      /* 折り返しを反映：表側は列の左半分、裏側は右半分。縦位置は01側の端→折り返しの端 */
+      var pos=islandPos(p);
+      var y=top+36+pos.t*(bottom-top-48);
+      var cx=x+cw/2+(pos.back?1:-1)*Math.min(5,cw*0.2);
+      s+='<line x1="'+(x+cw/2)+'" y1="'+(top+28)+'" x2="'+(x+cw/2)+'" y2="'+(bottom-5)+'" stroke="var(--red)" stroke-width="1" stroke-dasharray="3 3" opacity="0.55"/>';
+      s+='<circle class="pinmark" cx="'+cx+'" cy="'+y+'" r="8"/>';
+      s+='<text x="'+cx+'" y="'+(y+3.5)+'" text-anchor="middle" font-size="9.5" font-weight="900" fill="#fff">'+p.num+'</text>';
     }
   });
-  s+='<text x="'+pad+'" y="'+(H-2)+'" font-size="11" font-weight="700" fill="var(--sub)">列の並び順（左→右）。● の縦位置は番号の大きさの目安</text>';
+  s+='<text x="'+pad+'" y="'+(H-2)+'" font-size="11" font-weight="700" fill="var(--sub)">列の並び順（左→右）。●は折り返しを反映した位置（上＝01側の端、下＝折り返しの端）</text>';
   return s+"</svg>";
+}
+
+/* 机そのものの並び。島は表側→折り返し→裏側のU字、壁は壁沿いに一周する形で描く */
+function deskSVG(p){
+  var sys=systemOf(p.block);
+  if(p.wall){
+    var W=470,H=196,x=70,y=38,w=330,h=104;
+    var f=Math.min(1,p.num/sys.maxWall),per=2*(w+h),d=f*per,px,py;
+    if(d<w){px=x+d;py=y;}else if(d<w+h){px=x+w;py=y+(d-w);}
+    else if(d<2*w+h){px=x+w-(d-w-h);py=y+h;}else{px=x;py=y+h-(d-2*w-h);}
+    var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="壁沿いの机の並び">';
+    s+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="10" fill="none" stroke="var(--chip)" stroke-width="24"/>';
+    s+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="10" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-dasharray="4 5"/>';
+    s+='<text x="'+(x+w/2)+'" y="'+(y+h/2-2)+'" text-anchor="middle" font-weight="900" font-size="16" fill="var(--ink)">'+p.hall+'ホール</text>';
+    s+='<text x="'+(x+w/2)+'" y="'+(y+h/2+20)+'" text-anchor="middle" font-weight="700" font-size="12" fill="var(--sub)">壁「'+p.block+'」は壁に沿ってぐるっと一周</text>';
+    s+='<text x="'+x+'" y="'+(y-16)+'" text-anchor="middle" font-weight="900" font-size="13" fill="var(--sub)">01</text>';
+    s+='<text x="'+x+'" y="'+(y+h+30)+'" text-anchor="middle" font-weight="900" font-size="13" fill="var(--sub)">'+sys.maxWall+'くらい</text>';
+    s+='<circle class="pinmark" cx="'+px+'" cy="'+py+'" r="11"/>';
+    s+='<text x="'+px+'" y="'+(py+4)+'" text-anchor="middle" font-size="11" font-weight="900" fill="#fff">'+p.num+'</text>';
+    s+='<text x="14" y="'+(H-4)+'" font-size="11" font-weight="700" fill="var(--sub)">※ 開始位置と向きは模式図です。番号は壁沿いに増えていきます</text>';
+    return s+"</svg>";
+  }
+  var pos=islandPos(p),fold=pos.fold,max=pos.max;
+  var W2=470,H2=204,x0=62,x1=398,cw2=(x1-x0)/fold;
+  var y1=40,y2=88,bh=34;
+  var s2='<svg viewBox="0 0 '+W2+' '+H2+'" role="img" aria-label="島の机の並び（折り返し）">';
+  s2+='<defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--sub)"/></marker></defs>';
+  /* 番号が進む向きの矢印 */
+  s2+='<line x1="'+x0+'" y1="26" x2="'+(x1-4)+'" y2="26" stroke="var(--sub)" stroke-width="2" marker-end="url(#arr)"/>';
+  s2+='<path d="M'+(x1+16)+' '+(y1+bh/2)+' L'+(x1+34)+' '+(y1+bh/2)+' Q'+(x1+48)+' '+(y1+bh/2)+' '+(x1+48)+' '+((y1+y2+bh)/2)+' Q'+(x1+48)+' '+(y2+bh/2)+' '+(x1+34)+' '+(y2+bh/2)+' L'+(x1+18)+' '+(y2+bh/2)+'" fill="none" stroke="var(--sub)" stroke-width="2" marker-end="url(#arr)"/>';
+  s2+='<line x1="'+x1+'" y1="'+(y2+bh+20)+'" x2="'+(x0+4)+'" y2="'+(y2+bh+20)+'" stroke="var(--sub)" stroke-width="2" marker-end="url(#arr)"/>';
+  s2+='<text x="'+x0+'" y="18" font-weight="900" font-size="13" fill="var(--sub)">01から表側を進む</text>';
+  s2+='<text x="'+x1+'" y="'+(y2+bh+42)+'" text-anchor="end" font-weight="900" font-size="13" fill="var(--sub)">'+(fold+1)+'から裏側を戻る</text>';
+  /* 表側・裏側の机の列 */
+  [y1,y2].forEach(function(yy){
+    s2+='<rect x="'+x0+'" y="'+yy+'" width="'+(x1-x0)+'" height="'+bh+'" rx="6" fill="var(--chip)" stroke="var(--line)"/>';
+    for(var i=1;i<fold;i++)
+      s2+='<line x1="'+(x0+i*cw2)+'" y1="'+yy+'" x2="'+(x0+i*cw2)+'" y2="'+(yy+bh)+'" stroke="var(--line)"/>';
+  });
+  s2+='<text x="'+(x0-10)+'" y="'+(y1+bh/2+5)+'" text-anchor="end" font-weight="900" font-size="14" fill="var(--ink)">表側</text>';
+  s2+='<text x="'+(x0-10)+'" y="'+(y2+bh/2+5)+'" text-anchor="end" font-weight="900" font-size="14" fill="var(--ink)">裏側</text>';
+  /* 端の番号 */
+  function endNum(n,cx,yy){return '<text x="'+cx+'" y="'+(yy+bh/2+5)+'" text-anchor="middle" font-weight="900" font-size="13" fill="var(--sub)">'+n+'</text>';}
+  s2+=endNum("01",x0+cw2/2,y1)+endNum(fold,x1-cw2/2,y1)
+     +endNum(fold+1,x1-cw2/2,y2)+endNum(max,x0+cw2/2,y2);
+  /* 目的の机 */
+  var idx=pos.back?Math.max(0,Math.min(fold-1,max-p.num)):Math.min(p.num,fold)-1;
+  var tx=x0+idx*cw2,ty=pos.back?y2:y1;
+  s2+='<rect x="'+tx+'" y="'+ty+'" width="'+cw2+'" height="'+bh+'" rx="5" fill="var(--red)"/>';
+  s2+='<text x="'+(tx+cw2/2)+'" y="'+(ty+bh/2+5)+'" text-anchor="middle" font-weight="900" font-size="12" fill="#fff">'+p.num+'</text>';
+  s2+='<text x="8" y="'+(H2-18)+'" font-size="11.5" font-weight="700" fill="var(--sub)">「'+p.block+'」列の模式図。'+fold+'と'+(fold+1)+'が島の端で隣り合い、</text>';
+  s2+='<text x="8" y="'+(H2-3)+'" font-size="11.5" font-weight="700" fill="var(--sub)">'+max+'は01の背中合わせ付近。途中の通路は省略</text>';
+  return s2+"</svg>";
 }
 
 function show(p){
@@ -363,7 +437,13 @@ function show(p){
   hallTag.textContent=p.hall+"ホール";
   hallTag.className="tag "+(p.area==="東"?"hall-e":p.area==="西"?"hall-w":"hall-s");
   var kind=$("r-kind");
-  kind.textContent=p.wall?"壁際（壁サー）":"島の中";
+  if(p.wall){kind.textContent="壁際（壁サー）";}
+  else{
+    var kp=islandPos(p);
+    kind.textContent=(p.num===kp.fold||p.num===kp.fold+1)?"島端（折り返しの端）"
+      :(p.num===1||p.num===kp.max)?"島端（01側の端）"
+      :kp.back?"島中・裏側の列":"島中・表側の列";
+  }
   kind.className="tag"+(p.wall?" wall":"");
   var day=p.day||curDay, dt=$("r-day");
   if(day){dt.style.display="";dt.textContent=DAYLABEL[day];}else dt.style.display="none";
@@ -377,14 +457,29 @@ function show(p){
   $("venuemap").innerHTML=venueSVG(p.hall);
   $("blockmap-title").textContent="ブロックの位置："+sys.name;
   $("blockmap").innerHTML=blockSVG(p);
-  var max=p.wall?sys.maxWall:sys.maxIsland;
-  $("g-max").textContent="番号 "+max+" くらいまで";
-  $("g-dot").style.left=(Math.min(1,p.num/max)*100)+"%";
-  var band=p.num<=max/3?"番号の小さい側":(p.num>=max*2/3?"番号の大きい側":"番号の中ほど");
-  $("r-note").textContent=(p.wall
-    ? "「"+p.block+"」はホールの壁に沿って並ぶ壁配置です。"+band+"（"+p.num+"番）あたりを探してください。壁際は混みやすいので、列の最後尾表示も確認を。"
-    : "「"+p.block+"」列の島配置で、"+band+"（"+p.num+"番）あたりです。現地では列の端のブロック表示と机の番号札を目印に。")
-    +(p.side==="ab"?" 「ab」は机1つ分まるごとのスペースです。":p.side?" 末尾「"+p.side+"」は机の"+(p.side==="a"?"若い番号側":"大きい番号側")+"です。":"");
+  $("deskmap-title").textContent=p.wall
+    ? "机の並び：壁沿いに一周"
+    : "机の並び：「"+p.block+"」列は"+sys.fold+"・"+(sys.fold+1)+"で折り返し";
+  $("deskmap").innerHTML=deskSVG(p);
+  if(p.wall){
+    $("g-min").textContent="01";
+    $("g-max").textContent="番号 "+sys.maxWall+" くらいまで";
+    $("g-dot").style.left=(Math.min(1,p.num/sys.maxWall)*100)+"%";
+    var band=p.num<=sys.maxWall/3?"番号の小さい側":(p.num>=sys.maxWall*2/3?"番号の大きい側":"番号の中ほど");
+    $("r-note").textContent="「"+p.block+"」はホールの壁に沿ってぐるっと一周する壁配置です。"+band+"（"+p.num+"番）あたりを探してください。壁際は混みやすいので、列の最後尾表示も確認を。"
+      +(p.side==="ab"?" 「ab」は机1つ分まるごとのスペースです。":p.side?" 末尾「"+p.side+"」は机の"+(p.side==="a"?"若い番号側":"大きい番号側")+"です。":"");
+  }else{
+    var pos=islandPos(p);
+    $("g-min").textContent="01・"+pos.max+"の端";
+    $("g-max").textContent=pos.fold+"・"+(pos.fold+1)+"折り返しの端";
+    $("g-dot").style.left=(pos.t*100)+"%";
+    var where=pos.t<1/3?"01側の端寄り":(pos.t>2/3?"折り返しの端寄り":"列の中ほど");
+    $("r-note").textContent="「"+p.block+"」列の机は、01から"+pos.fold+"まで表側を進み、"+pos.fold+"と"+(pos.fold+1)+"のところで折り返して、"+(pos.fold+1)+"から"+pos.max+"まで裏側を戻る並びです。"
+      +p.num+"番は"+(pos.back?"裏側":"表側")+"の列で、"+where+"（背中合わせは"+pos.opposite+"番あたり）。"
+      +(pos.back?"番号が大きい分だけ01側の端に近づいているので、表側の若い番号のあたりから裏に回ると見つけやすいです。":"")
+      +"現地では列の端のブロック表示と机の番号札を目印に。"
+      +(p.side==="ab"?" 「ab」は机1つ分まるごとのスペースです。":p.side?" 末尾「"+p.side+"」は机の"+(p.side==="a"?"若い番号側":"大きい番号側")+"です。":"");
+  }
   $("result").scrollIntoView({behavior:"smooth",block:"start"});
 }
 
@@ -424,7 +519,8 @@ function renderPins(){
   var ul=$("pins");ul.innerHTML="";
   pins.forEach(function(p,i){
     var li=document.createElement("li");
-    var meta=(p.day?DAYLABEL[p.day]+" ・ ":"")+p.hall+"ホール ・ "+(p.wall?"壁際":"島")
+    var meta=(p.day?DAYLABEL[p.day]+" ・ ":"")+p.hall+"ホール ・ "
+      +(p.wall?"壁際":islandPos(p).back?"島・裏側":"島・表側")
       +(p.day?" ・ "+GENRE[p.day][p.hall]:"");
     li.innerHTML='<span class="code"></span><span class="meta"></span>';
     li.querySelector(".code").textContent=p.code+(p.name?" "+p.name:"");
@@ -452,7 +548,8 @@ $("add").addEventListener("click",function(){
 $("clear").addEventListener("click",function(){pins=[];renderPins();toast("リストを消しました");});
 $("copy").addEventListener("click",function(){
   var text=pins.map(function(p){
-    return (p.day?DAYLABEL[p.day]+" ":"")+p.code+(p.name?" "+p.name:"")+"（"+p.hall+"ホール・"+(p.wall?"壁際":"島")+"）";
+    return (p.day?DAYLABEL[p.day]+" ":"")+p.code+(p.name?" "+p.name:"")+"（"+p.hall+"ホール・"
+      +(p.wall?"壁際":islandPos(p).back?"島・裏側":"島・表側")+"）";
   }).join("\n");
   if(navigator.clipboard&&navigator.clipboard.writeText){
     navigator.clipboard.writeText(text).then(function(){toast("リストをコピーしました");},
