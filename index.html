@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>コミケ場所マップ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=IBM+Plex+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef1f6; --card:#ffffff; --ink:#17233b; --sub:#5b6a85; --line:#d7deea;
+  --navy:#1d3a6e; --red:#e0393e; --amber:#f2a900; --teal:#0e8a7b; --violet:#6c4fd8;
+  --east:#2f6fd0; --west:#0e8a7b; --south:#e07b24; --closed:#9aa6ba;
+  --chip:#e8edf6; --pinbg:#fdecec;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0d1320;--card:#172136;--ink:#e9eef8;--sub:#9fb0ca;--line:#2b3a58;
+  --navy:#8fb4f2;--chip:#22314f;--pinbg:#3a1f2b;--closed:#54627c}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN",sans-serif;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+main{max-width:1060px;margin:0 auto;padding:18px 16px 48px}
+button,input{font:inherit}
+button{min-height:40px;cursor:pointer}
+.lead{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline;margin:4px 0 14px}
+.lead h1{font-size:clamp(22px,4.5vw,32px);margin:0;font-weight:900;letter-spacing:.02em}
+.lead p{margin:0;color:var(--sub);font-weight:700}
+.badge{display:inline-block;background:var(--red);color:#fff;font-weight:900;border-radius:6px;padding:2px 9px;font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+label.flabel{display:block;font-weight:900;font-size:14px;margin:0 0 6px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.seg button{flex:1;min-width:70px;border:2px solid var(--line);background:var(--card);color:var(--ink);
+  border-radius:10px;font-weight:900;padding:8px 4px}
+.seg button[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+@media (prefers-color-scheme:dark){.seg button[aria-pressed="true"]{color:#0d1320}}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>*{min-width:0}
+#code{flex:2 1 180px;width:100%;font-size:22px;font-weight:900;padding:12px 14px;border:2px solid var(--navy);
+  border-radius:12px;background:var(--card);color:var(--ink);min-height:56px}
+#cname{flex:1 1 140px;width:100%;font-size:16px;padding:12px 14px;border:2px solid var(--line);
+  border-radius:12px;background:var(--card);color:var(--ink);min-height:56px}
+.primary{background:var(--red);border:0;color:#fff;font-weight:900;border-radius:12px;padding:12px 22px;font-size:17px;min-height:56px}
+.ghost{background:var(--chip);border:0;color:var(--ink);font-weight:900;border-radius:12px;padding:12px 16px;min-height:56px}
+.examples{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.examples span{color:var(--sub);font-size:13px;font-weight:700}
+.examples button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;
+  padding:6px 13px;font-family:"IBM Plex Mono",monospace;font-weight:700;min-height:36px}
+.hint{color:var(--sub);font-size:13.5px;line-height:1.6;margin:10px 0 0}
+.err{display:none;background:var(--pinbg);border:1px solid var(--red);border-radius:12px;padding:12px 14px;font-weight:700;margin-top:12px;line-height:1.6}
+.err.show{display:block}
+#result{display:none}
+#result.show{display:block}
+.reshead{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.bigcode{font-size:clamp(30px,7vw,46px);font-weight:900;letter-spacing:.03em;line-height:1.1}
+.bigcode .pin{color:var(--red)}
+.tag{display:inline-block;border-radius:999px;padding:4px 12px;font-weight:900;font-size:14px;background:var(--chip)}
+.tag.wall{background:var(--amber);color:#241a00}
+.tag.hall-e{background:var(--east);color:#fff}.tag.hall-w{background:var(--west);color:#fff}.tag.hall-s{background:var(--south);color:#fff}
+.genre{margin:10px 0 0;line-height:1.7;font-size:15.5px}
+.genre b{color:var(--navy)}
+.parts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0 4px}
+.part{background:var(--chip);border-radius:12px;padding:10px;text-align:center}
+.part .v{font-size:24px;font-weight:900;line-height:1.2}
+.part .k{font-size:12.5px;color:var(--sub);font-weight:700}
+@media(max-width:560px){.parts{grid-template-columns:repeat(2,1fr)}}
+h2{font-size:18px;margin:18px 0 8px;font-weight:900}
+h2:first-child{margin-top:0}
+.mapwrap{overflow:hidden}
+svg{width:100%;height:auto;display:block}
+.hallrect{fill:var(--chip);stroke:var(--line);stroke-width:1.5}
+.hallrect.target-e{fill:var(--east)} .hallrect.target-w{fill:var(--west)} .hallrect.target-s{fill:var(--south)}
+.hallrect.closed{fill:none;stroke:var(--closed);stroke-dasharray:5 4}
+.halltext{fill:var(--ink);font-weight:900;font-size:15px;text-anchor:middle}
+.halltext.on{fill:#fff}
+.hallsub{fill:var(--sub);font-size:10.5px;font-weight:700;text-anchor:middle}
+.hallsub.on{fill:#fff;opacity:.9}
+.arealabel{fill:var(--sub);font-size:12px;font-weight:900}
+.pinmark{fill:var(--red);stroke:#fff;stroke-width:2}
+.gauge{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:13px;font-weight:700;color:var(--sub)}
+.gauge .bar{flex:1;height:10px;border-radius:99px;background:var(--chip);position:relative}
+.gauge .dot{position:absolute;top:50%;width:20px;height:20px;border-radius:50%;background:var(--red);
+  border:3px solid #fff;transform:translate(-50%,-50%);box-shadow:0 1px 5px rgba(0,0,0,.35)}
+.links{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.links a{display:inline-flex;align-items:center;min-height:44px;padding:9px 16px;border-radius:11px;
+  background:var(--navy);color:#fff;font-weight:900;text-decoration:none}
+@media (prefers-color-scheme:dark){.links a{color:#0d1320}}
+.links a.alt{background:var(--chip);color:var(--ink)}
+ul.pins{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+ul.pins li{display:flex;gap:10px;align-items:center;background:var(--chip);border-radius:12px;padding:10px 12px}
+ul.pins .code{font-weight:900;font-size:18px;white-space:nowrap}
+ul.pins .meta{color:var(--sub);font-size:13.5px;font-weight:700;line-height:1.45;flex:1;min-width:0}
+ul.pins button{border:0;border-radius:9px;padding:8px 12px;font-weight:900;background:var(--card);color:var(--ink);min-height:40px}
+ul.pins button.del{color:var(--red)}
+.empty{color:var(--sub);font-weight:700;line-height:1.7;margin:0}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th,td{border-bottom:1px solid var(--line);padding:9px 6px;text-align:left;line-height:1.55;vertical-align:top}
+th{white-space:nowrap}
+.foot{color:var(--sub);font-size:13px;line-height:1.7}
+.foot a{color:var(--navy);font-weight:700}
+.toast{position:fixed;left:50%;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);font-weight:900;
+  padding:11px 20px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;z-index:9;max-width:92vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%)}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <div class="lead">
+    <h1>スペース番号から場所を探す</h1>
+    <span class="badge">C109</span>
+    <p>2026年12月29日(火)〜31日(木)・東京ビッグサイト</p>
+  </div>
+
+  <section class="card" aria-label="検索">
+    <label class="flabel">参加日（サークルは日ごとに総入れ替え）</label>
+    <div class="seg" id="dayseg">
+      <button type="button" data-day="0" aria-pressed="true">未定</button>
+      <button type="button" data-day="1" aria-pressed="false">1日目 12/29</button>
+      <button type="button" data-day="2" aria-pressed="false">2日目 12/30</button>
+      <button type="button" data-day="3" aria-pressed="false">3日目 12/31</button>
+    </div>
+    <label class="flabel" for="code">スペース番号</label>
+    <div class="row">
+      <input id="code" type="text" placeholder="例：東ア01a" autocomplete="off" enterkeyhint="search">
+      <input id="cname" type="text" placeholder="サークル名メモ（任意）" autocomplete="off">
+      <button class="primary" id="go" type="button">場所を見る</button>
+      <button class="ghost" id="add" type="button">＋リストに追加</button>
+    </div>
+    <div class="examples"><span>試す：</span>
+      <button type="button">東ア01a</button><button type="button">東7 R20b</button>
+      <button type="button">西あ12b</button><button type="button">南k20a</button>
+      <button type="button">東ム24a</button><button type="button">西め40ab</button>
+    </div>
+    <p class="hint">「C109 2日目 東7ホール R20b」のような告知文をまるごと貼ってもOK。複数のスペース番号が入っていれば、まとめてリストに追加します。</p>
+    <p class="hint">サークル名は日ごとに総入れ替えで公式Webカタログ（ログイン制）に載っているため、このページでは自動表示できません。<a href="https://webcatalog.circle.ms/" target="_blank" rel="noopener" style="color:var(--navy);font-weight:900">公式Webカタログ ↗</a>で名前を確認して、メモ欄に入れておくとリストで一緒に見られます。</p>
+    <div class="err" id="err" role="alert"></div>
+  </section>
+
+  <section class="card" id="result" aria-live="polite">
+    <div class="reshead">
+      <div class="bigcode"><span class="pin">●</span> <span id="r-code"></span></div>
+      <span class="tag" id="r-hall"></span>
+      <span class="tag" id="r-kind"></span>
+      <span class="tag" id="r-day" style="display:none"></span>
+    </div>
+    <p class="genre" id="r-genre"></p>
+    <div class="parts">
+      <div class="part"><div class="v" id="p-area"></div><div class="k">地区・ホール</div></div>
+      <div class="part"><div class="v" id="p-block"></div><div class="k">ブロック（列）</div></div>
+      <div class="part"><div class="v" id="p-num"></div><div class="k">番号</div></div>
+      <div class="part"><div class="v" id="p-side"></div><div class="k">a / b（机の左右）</div></div>
+    </div>
+
+    <h2>会場のどこ？</h2>
+    <div class="mapwrap" id="venuemap"></div>
+
+    <h2 id="blockmap-title">ブロックの位置</h2>
+    <div class="mapwrap" id="blockmap"></div>
+    <div class="gauge"><span id="g-min">01</span><div class="bar"><div class="dot" id="g-dot"></div></div><span id="g-max"></span></div>
+    <p class="hint" id="r-note"></p>
+
+    <div class="links">
+      <a href="https://webcatalog.circle.ms/" target="_blank" rel="noopener">公式Webカタログでサークル名を確認 ↗</a>
+      <a class="alt" href="http://www.comiket.co.jp/info-c/C109/C109genre.html" target="_blank" rel="noopener">公式ジャンル配置 ↗</a>
+    </div>
+    <p class="hint">サークル名は日ごとに変わるため、このページには載せていません。上の公式Webカタログでスペース番号を検索して、名前をメモ欄に入れてリストに追加すると回りやすいです。</p>
+  </section>
+
+  <section class="card" aria-label="リスト">
+    <h2>回るリスト <span class="tag" id="listcount">0件</span></h2>
+    <p class="empty" id="listempty">まだ何も入っていません。気になるスペースを「＋リストに追加」すると、日付・ホール順に並べて表示します（この画面を開いている間だけ保持）。</p>
+    <ul class="pins" id="pins"></ul>
+    <div class="links" id="listactions" style="display:none">
+      <button class="ghost" id="copy" type="button" style="min-height:44px">リストをコピー</button>
+      <button class="ghost" id="clear" type="button" style="min-height:44px">全部消す</button>
+    </div>
+  </section>
+
+  <section class="card" aria-label="読み方">
+    <h2>スペース番号の読み方（C109）</h2>
+    <table>
+      <tr><th>東1〜3</th><td>カタカナ <b>ア〜ヨ</b>。「ア」は壁際（壁サー）。イ〜ス＝東1、セ〜ハ＝東2、ヒ〜ヨ＝東3</td></tr>
+      <tr><th>東7</th><td>英大文字 <b>A〜W</b>。「A」は壁際。東8はコスプレエリア</td></tr>
+      <tr><th>西1〜2</th><td>ひらがな <b>あ〜め</b>。あ〜ち＝西2（「あ」が壁）、つ〜め＝西1（「め」が壁）</td></tr>
+      <tr><th>南1〜2</th><td>英小文字 <b>a〜t</b>。「a」は壁際。b〜j＝南2、k〜t＝南1</td></tr>
+      <tr><th>末尾 a/b</th><td>1つの机を2サークルで分ける左右の区別。「ab」は机1つ分まるごと</td></tr>
+      <tr><th>東4〜6</th><td>大規模改修工事のためC109では使用不可。企業ブースは西3〜4・南3〜4</td></tr>
+    </table>
+  </section>
+
+  <p class="foot">ブロック割り・ジャンル配置はコミックマーケット準備会「コミックマーケット109ジャンルコード一覧」のホール別配置に基づく模式図です。机の正確な位置・当日の導線は公式配置図と現地案内で確認してください。</p>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+var KATA="アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨ".split("");
+var HIRA="あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめ".split("");
+var UPPER="ABCDEFGHIJKLMNOPQRSTUVW".split("");
+var LOWER="abcdefghijklmnopqrst".split("");
+
+var GENRE={
+ 1:{"東1":"ブルーアーカイブ","東2":"ブルーアーカイブ／ゲーム（ネット・ソーシャル）／刀剣乱舞","東3":"ゲーム（恋愛・ソーシャル女性向）／スクウェア・エニックス（RPG）／ゲーム（RPG・その他）","東7":"ゲーム（ネット・ソーシャル）","西1":"TYPE-MOON／ゲーム（電源不要）","西2":"アイドルマスター／ラブライブ！","南1":"艦これ／アズールレーン／ウマ娘","南2":"ウマ娘"},
+ 2:{"東1":"アニメ（その他）","東2":"アニメ（その他）／ガンダム／ガルパン／FC（ジャンプその他）／TV・映画・芸能・特撮／創作（JUNE/BL）／FC（小説）など","東3":"FC（小説）／FC（少年）／FC（少女・青年）","東7":"同人ソフト／東方Project／デジタル（その他）","西1":"コスプレ","西2":"VTuber","南1":"VTuber／オリジナル雑貨","南2":"オリジナル雑貨"},
+ 3:{"東1":"男性向","東2":"男性向／鉄道・旅行・メカミリ","東3":"鉄道・旅行・メカミリ","東7":"男性向","西1":"創作（少女）／創作（少年）","西2":"創作（少年）／学漫／ギャルゲー","南1":"歴史・創作（文芸・小説）／評論・情報","南2":"評論・情報"}
+};
+var DAYLABEL={1:"1日目 12/29(火)",2:"2日目 12/30(水)",3:"3日目 12/31(木)"};
+
+function normalize(s){
+  return s.replace(/[０-９Ａ-Ｚａ-ｚ]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-0xFEE0);})
+          .replace(/[－ー―]/g,"-");
+}
+function hallOf(block,num){
+  var i;
+  if(KATA.indexOf(block)>=0){
+    if(block==="ア") return num<=39?"東1":(num<=56?"東2":"東3");
+    i=KATA.indexOf(block);
+    if(i<=KATA.indexOf("ス"))return "東1";
+    if(i<=KATA.indexOf("ハ"))return "東2";
+    return "東3";
+  }
+  if(UPPER.indexOf(block)>=0) return "東7";
+  if(HIRA.indexOf(block)>=0) return HIRA.indexOf(block)<=HIRA.indexOf("ち")?"西2":"西1";
+  if(LOWER.indexOf(block)>=0){
+    if(block==="a") return num<=32?"南2":"南1";
+    return LOWER.indexOf(block)<=LOWER.indexOf("j")?"南2":"南1";
+  }
+  return null;
+}
+function systemOf(block){
+  if(KATA.indexOf(block)>=0)return{kata:1,blocks:KATA,wall:"ア",area:"東",maxWall:95,maxIsland:66,name:"東1〜3ホール（カタカナ）",
+    groups:[["東1","イ","ス"],["東2","セ","ハ"],["東3","ヒ","ヨ"]]};
+  if(UPPER.indexOf(block)>=0)return{blocks:UPPER,wall:"A",area:"東",maxWall:56,maxIsland:48,name:"東7ホール（英大文字）",
+    groups:[["東7","B","W"]]};
+  if(HIRA.indexOf(block)>=0)return{blocks:HIRA,wall:null,walls:["あ","め"],area:"西",maxWall:76,maxIsland:52,name:"西1〜2ホール（ひらがな）",
+    groups:[["西2","い","ち"],["西1","つ","む"]]};
+  return{blocks:LOWER,wall:"a",area:"南",maxWall:54,maxIsland:46,name:"南1〜2ホール（英小文字）",
+    groups:[["南2","b","j"],["南1","k","t"]]};
+}
+function isWall(block){return block==="ア"||block==="A"||block==="あ"||block==="め"||block==="a";}
+
+/* スペース番号を抽出。告知文まるごとでも拾う */
+function extract(text){
+  var s=normalize(text);
+  var day=0,m;
+  if((m=s.match(/([123])\s*日目/)))day=+m[1];
+  else if(/12\s*月?\s*29|29\s*日/.test(s))day=1;
+  else if(/12\s*月?\s*30|30\s*日/.test(s))day=2;
+  else if(/12\s*月?\s*31|31\s*日/.test(s))day=3;
+  var re=/(東|西|南)?\s*([1-8])?\s*(?:ホール)?\s*[「『“"]?\s*([アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨ]|[あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめ]|[A-W]|[a-t])\s*[」』”"]?\s*[-]?\s*(\d{1,2})(?!\d)\s*(ab|a|b)?/g;
+  var out=[],seen={};
+  while((m=re.exec(s))!==null){
+    var area=m[1]||"",block=m[3],num=parseInt(m[4],10),side=m[5]||"";
+    if(num<1)continue;
+    /* 英小文字ブロックで地区指定が無い単独の a/b は末尾記号の誤検出を避ける */
+    var sys=systemOf(block);
+    if(area && area!==sys.area) continue;
+    var hall=hallOf(block,num);
+    var code=hall+block+("0"+num).slice(-2)+side;
+    if(seen[code])continue; seen[code]=1;
+    out.push({day:day,hall:hall,area:sys.area,block:block,num:num,side:side,code:code,wall:isWall(block)});
+  }
+  return out;
+}
+
+var curDay=0,current=null,pins=[];
+var $=function(id){return document.getElementById(id);};
+function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("show");
+  setTimeout(function(){t.classList.remove("show");},2200);}
+
+$("dayseg").addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b)return;
+  curDay=+b.dataset.day;
+  var btns=$("dayseg").querySelectorAll("button");
+  for(var i=0;i<btns.length;i++)btns[i].setAttribute("aria-pressed",btns[i]===b?"true":"false");
+  if(current)show(current);
+});
+function setDay(d){
+  curDay=d;
+  var btns=$("dayseg").querySelectorAll("button");
+  for(var i=0;i<btns.length;i++)btns[i].setAttribute("aria-pressed",+btns[i].dataset.day===d?"true":"false");
+}
+
+function venueSVG(target){
+  /* [hall,x,y,w,h,label,sub] */
+  var H=[
+    ["西2",20,44,104,64,"西2",""],["西1",132,44,104,64,"西1",""],
+    ["南2",20,150,104,64,"南2",""],["南1",132,150,104,64,"南1",""],
+    ["東3",330,44,104,64,"東3",""],["東2",442,44,104,64,"東2",""],["東1",554,44,104,64,"東1",""],
+    ["東7",330,150,104,64,"東7",""],["東8",442,150,104,64,"東8","コスプレ"],
+    ["東456",554,150,104,64,"東4〜6","改修・使用不可"]
+  ];
+  var cls=target.charAt(0)==="東"?"target-e":(target.charAt(0)==="西"?"target-w":"target-s");
+  var s='<svg viewBox="0 0 678 248" role="img" aria-label="会場模式図">';
+  s+='<text class="arealabel" x="20" y="30">西・南展示棟</text>';
+  s+='<text class="arealabel" x="330" y="30">東展示棟</text>';
+  s+='<rect class="hallrect" x="20" y="116" width="216" height="26" rx="6"/>';
+  s+='<text class="hallsub" x="128" y="133">企業ブース 西3・4 ／ 南3・4（上階）</text>';
+  s+='<rect class="hallrect" x="252" y="84" width="62" height="96" rx="6"/>';
+  s+='<text class="hallsub" x="283" y="126">会議棟</text><text class="hallsub" x="283" y="142">入口プラザ</text>';
+  H.forEach(function(h){
+    var on=h[0]===target, closed=h[0]==="東456";
+    s+='<rect class="hallrect '+(closed?"closed":on?cls:"")+'" x="'+h[1]+'" y="'+h[2]+'" width="'+h[3]+'" height="'+h[4]+'" rx="8"/>';
+    s+='<text class="halltext'+(on?" on":"")+'" x="'+(h[1]+h[3]/2)+'" y="'+(h[2]+(h[5]?30:38))+'">'+h[4]+'</text>';
+    if(h[5])s+='<text class="hallsub'+(on?" on":"")+'" x="'+(h[1]+h[3]/2)+'" y="'+(h[2]+48)+'">'+h[5]+'</text>';
+    if(on)s+='<circle class="pinmark" cx="'+(h[1]+h[3]-14)+'" cy="'+(h[2]+14)+'" r="8"/>';
+  });
+  s+='<text class="hallsub" x="339" y="238">※ ホールの位置関係を示す模式図です（縮尺・通路は実際と異なります）</text>';
+  return s+"</svg>";
+}
+
+function blockSVG(p){
+  var sys=systemOf(p.block);
+  var island=sys.blocks.filter(function(b){return !isWall(b);});
+  var W=678,H=196,pad=14,top=58,bottom=158;
+  var cw=(W-pad*2)/island.length;
+  var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="ブロック位置図">';
+  /* 壁ブロック帯 */
+  var walls=sys.walls||[sys.wall];
+  walls.forEach(function(wb,wi){
+    var ww=(W-pad*2)/walls.length, x=pad+wi*ww, on=p.block===wb;
+    s+='<rect x="'+x+'" y="16" width="'+(ww-4)+'" height="30" rx="7" fill="'+(on?"var(--red)":"var(--chip)")+'" stroke="var(--line)"/>';
+    s+='<text x="'+(x+ww/2-2)+'" y="37" text-anchor="middle" font-weight="900" font-size="14" fill="'+(on?"#fff":"var(--ink)")+'">壁「'+wb+'」'+(p.hall&&on?" ・ "+p.hall:"")+'</text>';
+    if(on){
+      var max=sys.maxWall, frac=Math.min(1,p.num/max);
+      s+='<circle class="pinmark" cx="'+(x+8+frac*(ww-24))+'" cy="31" r="7"/>';
+    }
+  });
+  /* ホール帯 */
+  sys.groups.forEach(function(g){
+    var i1=island.indexOf(g[1]),i2=island.indexOf(g[2]);
+    var x=pad+i1*cw,w=(i2-i1+1)*cw,on=p.hall===g[0];
+    s+='<rect x="'+x+'" y="'+(bottom+8)+'" width="'+(w-2)+'" height="22" rx="6" fill="'+(on?"var(--navy)":"var(--chip)")+'"/>';
+    s+='<text x="'+(x+w/2)+'" y="'+(bottom+24)+'" text-anchor="middle" font-weight="900" font-size="13" fill="'+(on?"#fff":"var(--sub)")+'">'+g[0]+'ホール</text>';
+  });
+  /* 島ブロック列 */
+  island.forEach(function(b,i){
+    var x=pad+i*cw,on=b===p.block;
+    s+='<rect x="'+(x+1)+'" y="'+top+'" width="'+(cw-2)+'" height="'+(bottom-top)+'" rx="5" fill="'+(on?"var(--pinbg)":"var(--chip)")+'" stroke="'+(on?"var(--red)":"var(--line)")+'" stroke-width="'+(on?2:1)+'"/>';
+    s+='<text x="'+(x+cw/2)+'" y="'+(top+20)+'" text-anchor="middle" font-weight="900" font-size="'+(cw<20?13:15)+'" fill="'+(on?"var(--red)":"var(--ink)")+'">'+b+'</text>';
+    if(on){
+      var max=sys.maxIsland,frac=Math.min(1,p.num/max);
+      var y=top+30+frac*(bottom-top-42);
+      s+='<circle class="pinmark" cx="'+(x+cw/2)+'" cy="'+y+'" r="8"/>';
+      s+='<text x="'+(x+cw/2)+'" y="'+(y+4)+'" text-anchor="middle" font-size="10" font-weight="900" fill="#fff">'+p.num+'</text>';
+    }
+  });
+  s+='<text x="'+pad+'" y="'+(H-2)+'" font-size="11" font-weight="700" fill="var(--sub)">列の並び順（左→右）。● の縦位置は番号の大きさの目安</text>';
+  return s+"</svg>";
+}
+
+function show(p){
+  current=p;
+  var sys=systemOf(p.block);
+  $("result").classList.add("show");
+  $("err").classList.remove("show");
+  $("r-code").textContent=p.code+(p.name?"　"+p.name:"");
+  var hallTag=$("r-hall");
+  hallTag.textContent=p.hall+"ホール";
+  hallTag.className="tag "+(p.area==="東"?"hall-e":p.area==="西"?"hall-w":"hall-s");
+  var kind=$("r-kind");
+  kind.textContent=p.wall?"壁際（壁サー）":"島の中";
+  kind.className="tag"+(p.wall?" wall":"");
+  var day=p.day||curDay, dt=$("r-day");
+  if(day){dt.style.display="";dt.textContent=DAYLABEL[day];}else dt.style.display="none";
+  $("r-genre").innerHTML=day
+    ? "<b>"+DAYLABEL[day]+"</b> の"+p.hall+"ホールは「<b>"+GENRE[day][p.hall]+"</b>」の配置です。"
+    : "参加日を選ぶと、その日の"+p.hall+"ホールのジャンル配置も表示します。";
+  $("p-area").textContent=p.hall;
+  $("p-block").textContent="「"+p.block+"」";
+  $("p-num").textContent=("0"+p.num).slice(-2);
+  $("p-side").textContent=p.side?p.side:"—";
+  $("venuemap").innerHTML=venueSVG(p.hall);
+  $("blockmap-title").textContent="ブロックの位置："+sys.name;
+  $("blockmap").innerHTML=blockSVG(p);
+  var max=p.wall?sys.maxWall:sys.maxIsland;
+  $("g-max").textContent="番号 "+max+" くらいまで";
+  $("g-dot").style.left=(Math.min(1,p.num/max)*100)+"%";
+  var band=p.num<=max/3?"番号の小さい側":(p.num>=max*2/3?"番号の大きい側":"番号の中ほど");
+  $("r-note").textContent=(p.wall
+    ? "「"+p.block+"」はホールの壁に沿って並ぶ壁配置です。"+band+"（"+p.num+"番）あたりを探してください。壁際は混みやすいので、列の最後尾表示も確認を。"
+    : "「"+p.block+"」列の島配置で、"+band+"（"+p.num+"番）あたりです。現地では列の端のブロック表示と机の番号札を目印に。")
+    +(p.side==="ab"?" 「ab」は机1つ分まるごとのスペースです。":p.side?" 末尾「"+p.side+"」は机の"+(p.side==="a"?"若い番号側":"大きい番号側")+"です。":"");
+  $("result").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+function fail(msg){var e=$("err");e.textContent=msg;e.classList.add("show");}
+
+function parseInput(){
+  var list=extract($("code").value);
+  if(!list.length){
+    fail("スペース番号が読み取れませんでした。「東ア01a」「西あ12b」「南k20a」「東7 R20b」のような形で入力してください。東4〜6は改修で使われないため、C109のブロックは東1〜3＝カタカナ、東7＝英大文字、西＝ひらがな、南＝英小文字です。");
+    return null;
+  }
+  list.forEach(function(p){if(!p.day)p.day=curDay;});
+  return list;
+}
+
+$("go").addEventListener("click",function(){
+  var list=parseInput();if(!list)return;
+  if(list[0].day)setDay(list[0].day);
+  show(list[0]);
+  if(list.length>1)toast(list.length+"件見つかりました。「＋リストに追加」で全部入れられます");
+});
+$("code").addEventListener("keydown",function(e){if(e.key==="Enter")$("go").click();});
+document.querySelectorAll(".examples button").forEach(function(b){
+  b.addEventListener("click",function(){$("code").value=b.textContent;$("go").click();});
+});
+
+var HALLORDER={"東1":1,"東2":2,"東3":3,"東7":4,"西2":5,"西1":6,"南2":7,"南1":8};
+function renderPins(){
+  pins.sort(function(a,b){
+    return (a.day||9)-(b.day||9)||HALLORDER[a.hall]-HALLORDER[b.hall]
+      ||systemOf(a.block).blocks.indexOf(a.block)-systemOf(b.block).blocks.indexOf(b.block)
+      ||a.num-b.num;
+  });
+  $("listcount").textContent=pins.length+"件";
+  $("listempty").style.display=pins.length?"none":"";
+  $("listactions").style.display=pins.length?"flex":"none";
+  var ul=$("pins");ul.innerHTML="";
+  pins.forEach(function(p,i){
+    var li=document.createElement("li");
+    var meta=(p.day?DAYLABEL[p.day]+" ・ ":"")+p.hall+"ホール ・ "+(p.wall?"壁際":"島")
+      +(p.day?" ・ "+GENRE[p.day][p.hall]:"");
+    li.innerHTML='<span class="code"></span><span class="meta"></span>';
+    li.querySelector(".code").textContent=p.code+(p.name?" "+p.name:"");
+    li.querySelector(".meta").textContent=meta;
+    var view=document.createElement("button");view.type="button";view.textContent="地図";
+    view.addEventListener("click",function(){if(p.day)setDay(p.day);show(p);});
+    var del=document.createElement("button");del.type="button";del.className="del";del.textContent="削除";
+    del.addEventListener("click",function(){pins.splice(i,1);renderPins();});
+    li.appendChild(view);li.appendChild(del);ul.appendChild(li);
+  });
+}
+$("add").addEventListener("click",function(){
+  var list=parseInput();if(!list)return;
+  var name=$("cname").value.trim(),added=0;
+  list.forEach(function(p){
+    if(list.length===1&&name)p.name=name;
+    var dup=pins.some(function(q){return q.code===p.code&&q.day===p.day;});
+    if(!dup){pins.push(p);added++;}
+  });
+  renderPins();
+  if(list[0].day)setDay(list[0].day);
+  show(list[0]);
+  toast(added?added+"件をリストに追加しました":"すでにリストに入っています");
+});
+$("clear").addEventListener("click",function(){pins=[];renderPins();toast("リストを消しました");});
+$("copy").addEventListener("click",function(){
+  var text=pins.map(function(p){
+    return (p.day?DAYLABEL[p.day]+" ":"")+p.code+(p.name?" "+p.name:"")+"（"+p.hall+"ホール・"+(p.wall?"壁際":"島")+"）";
+  }).join("\n");
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){toast("リストをコピーしました");},
+      function(){toast("コピーできませんでした");});
+  }else toast("この環境ではコピーできません");
+});
+renderPins();
+</script>
+</body>
+</html>
